@@ -28,3 +28,19 @@ if [ $? -ne 0 ]; then
 else
     INFO "dockerd is running"
 fi
+
+# dockerd may be running but not yet ready to accept API requests.
+# Wait until the Docker API responds successfully to avoid race conditions
+# with subsequent docker commands.
+INFO "Waiting for Docker API to become ready"
+for i in {1..30}; do
+    if timeout 5 docker info >/dev/null 2>&1; then
+        INFO "Docker API is ready"
+        break
+    fi
+    sleep 1
+    if [ "$i" -eq 30 ]; then
+        ERROR "Docker API did not become ready after max time"
+        exit 1
+    fi
+done
